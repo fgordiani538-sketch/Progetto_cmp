@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lista prodotti</title>
+  <style>
+    body { margin: 0; font-family: system-ui, Arial; }
+    .page { min-height: 100vh; display: flex; flex-direction: column; }
+    header { padding: 14px 18px; border-bottom: 1px solid #ddd; display:flex; gap:12px; align-items:center; }
+    header a { text-decoration: none; padding: 8px 10px; border: 1px solid #ccc; border-radius: 8px; color: #111; }
+    main { flex: 1; padding: 18px; overflow: auto; }
+    button { padding: 10px 14px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    .err { color: #b00020; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <strong>Pagina 1: Lista</strong>
+      <a href="lista.html">Lista</a>
+      <a href="filtro.html">Filtro</a>
+      <a href="cancella.html">Cancella</a>
+      <button id="btn">Ricarica</button>
+    </header>
+
+    <main>
+      <div id="err" class="err"></div>
+      <div id="out">Premi “Ricarica” per vedere i dati.</div>
+    </main>
+  </div>
+
+  <script>
+    const out = document.getElementById("out");
+    const err = document.getElementById("err");
+    document.getElementById("btn").addEventListener("click", load);
+
+    async function load() {
+      err.textContent = "";
+      out.textContent = "Caricamento...";
+
+      try {
+        const res = await fetch("/api/prodotti");
+        const json = await res.json();
+        if (!res.ok || !json.ok) throw new Error(json.error || "Errore API");
+
+        renderTable(json.data);
+      } catch(e) {
+        out.textContent = "";
+        err.textContent = "Errore: " + e.message;
+      }
+    }
+
+    function renderTable(rows) {
+      if (!rows.length) {
+        out.innerHTML = "<p>Nessun record.</p>";
+        return;
+      }
+
+      out.innerHTML = `
+        <table>
+          <thead><tr><th>ID</th><th>Nome</th><th>Prezzo</th><th>Creato</th></tr></thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td>${r.id}</td>
+                <td>${r.nome}</td>
+                <td>${r.prezzo}</td>
+                <td>${r.created_at}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // carica subito all'apertura
+    load();
+  </script>
+</body>
+</html>

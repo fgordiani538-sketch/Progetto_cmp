@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cancella prodotto</title>
+  <style>
+    body { margin: 0; font-family: system-ui, Arial; }
+    .page { min-height: 100vh; display: flex; flex-direction: column; }
+    header { padding: 14px 18px; border-bottom: 1px solid #ddd; display:flex; gap:12px; align-items:center; flex-wrap: wrap; }
+    header a { text-decoration: none; padding: 8px 10px; border: 1px solid #ccc; border-radius: 8px; color: #111; }
+    button { padding: 10px 14px; cursor: pointer; }
+    .danger { border: 1px solid #b00020; color: #b00020; background: transparent; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+    main { flex: 1; padding: 18px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    .err { color: #b00020; margin-top: 10px; }
+    .ok { color: #0a7a2f; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <strong>Pagina 3: Cancella</strong>
+      <a href="lista.html">Lista</a>
+      <a href="filtro.html">Filtro</a>
+      <a href="cancella.html">Cancella</a>
+      <button id="btn">Ricarica</button>
+    </header>
+
+    <main>
+      <div id="msg" class="ok"></div>
+      <div id="err" class="err"></div>
+      <div id="out">Premi “Ricarica” per vedere i dati.</div>
+    </main>
+  </div>
+
+  <script>
+    const out = document.getElementById("out");
+    const err = document.getElementById("err");
+    const msg = document.getElementById("msg");
+    document.getElementById("btn").addEventListener("click", load);
+
+    async function load() {
+      err.textContent = "";
+      msg.textContent = "";
+      out.textContent = "Caricamento...";
+
+      try {
+        const res = await fetch("/api/prodotti");
+        const json = await res.json();
+        if (!res.ok || !json.ok) throw new Error(json.error || "Errore API");
+
+        renderTable(json.data);
+      } catch(e) {
+        out.textContent = "";
+        err.textContent = "Errore: " + e.message;
+      }
+    }
+
+    function renderTable(rows) {
+      if (!rows.length == 0) {
+        out.innerHTML = "<p>Nessun record.</p>";
+        return;
+      }
+
+      out.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Nome</th><th>Prezzo</th><th>Creato</th><th>Azione</th></tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td>${r.id}</td>
+                <td>${r.nome}</td>
+                <td>${r.prezzo}</td>
+                <td>${r.created_at}</td>
+                <td><button class="danger" data-id="${r.id}">Elimina</button></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+
+      // collega i bottoni elimina
+      document.querySelectorAll("button.danger").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.id;
+          const ok = confirm(`Vuoi eliminare il prodotto con ID ${id}?`);
+          if (!ok) return;
+
+          try {
+            const res = await fetch(`/api/prodotti/${id}`, { method: "DELETE" });
+            const json = await res.json();
+            if (!res.ok || !json.ok) throw new Error(json.error || "Errore delete");
+
+            msg.textContent = `Eliminato ID ${id}`;
+            await load();
+          } catch(e) {
+            err.textContent = "Errore: " + e.message;
+          }
+        });
+      });
+    }
+
+    load();
+  </script>
+</body>
+</html>
